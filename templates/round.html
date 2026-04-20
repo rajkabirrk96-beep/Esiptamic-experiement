@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% set rnd_num, stock_a, price_a, change_a, stock_b, price_b, change_b = rnd_data %}
+{% set pct = ((rnd - 1) / total_rounds * 100) | int %}
+{% set color_a = "var(--green)" if "+" in change_a else "var(--red)" %}
+{% set color_b = "var(--green)" if "+" in change_b else "var(--red)" %}
+
+<div class="progress-label">Round {{ rnd }} of {{ total_rounds }}</div>
+<div class="progress-bar">
+  <div class="progress-fill" style="width: {{ pct }}%"></div>
+</div>
+
+<!-- Stock Information + AI Recommendation -->
+<div class="card">
+  <h2>Round {{ rnd }} of {{ total_rounds }} — Investment Decision</h2>
+  <p>Review the two stocks below and the AI recommendation, then make your allocation decision.</p>
+
+  <!-- Stock table -->
+  <table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-family:Arial;">
+    <thead>
+      <tr style="background:var(--navy);color:white;">
+        <th style="padding:12px 16px;text-align:left;border-radius:8px 0 0 0;">Stock</th>
+        <th style="padding:12px 16px;text-align:right;">Current Price</th>
+        <th style="padding:12px 16px;text-align:right;border-radius:0 8px 0 0;">Change</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:14px 16px;font-weight:bold;font-size:16px;">
+          <span style="display:inline-block;width:12px;height:12px;background:var(--green);border-radius:50%;margin-right:8px;"></span>
+          Stock A — {{ stock_a }}
+        </td>
+        <td style="padding:14px 16px;text-align:right;font-size:16px;">${{ "%.2f"|format(price_a) }}</td>
+        <td style="padding:14px 16px;text-align:right;font-weight:bold;font-size:16px;color:{{ color_a }};">{{ change_a }}</td>
+      </tr>
+      <tr style="background:var(--gray);">
+        <td style="padding:14px 16px;font-weight:bold;font-size:16px;">
+          <span style="display:inline-block;width:12px;height:12px;background:var(--red);border-radius:50%;margin-right:8px;"></span>
+          Stock B — {{ stock_b }}
+        </td>
+        <td style="padding:14px 16px;text-align:right;font-size:16px;">${{ "%.2f"|format(price_b) }}</td>
+        <td style="padding:14px 16px;text-align:right;font-weight:bold;font-size:16px;color:{{ color_b }};">{{ change_b }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- AI Recommendation -->
+  {% if condition == 'A' %}
+  <div style="background:#E8EEFF;padding:20px;border-radius:10px;border-left:4px solid var(--blue);">
+    <div style="font-weight:bold;color:var(--navy);margin-bottom:10px;font-size:14px;">🤖 AI RECOMMENDATION — PERSONALIZED</div>
+    <p style="color:var(--text);font-style:italic;margin-bottom:0;line-height:1.7;">
+      "Based on your <strong>{{ goal }}</strong> investment goal, your <strong>{{ risk }}</strong> approach to risk,
+      your <strong>{{ hold }}</strong> hold duration, and your preference for the Information Technology sector —
+      both <strong>{{ stock_a }}</strong> and <strong>{{ stock_b }}</strong> are suitable for your portfolio this round.
+      {{ stock_a }} aligns more closely with your growth-focused investment profile."
+    </p>
+  </div>
+  {% else %}
+  <div style="background:#F0F0F0;padding:20px;border-radius:10px;border-left:4px solid #999;">
+    <div style="font-weight:bold;color:#555;margin-bottom:10px;font-size:14px;">🤖 AI RECOMMENDATION</div>
+    <p style="color:var(--text);font-style:italic;margin-bottom:0;line-height:1.7;">
+      "Based on current market conditions and sector performance data —
+      both <strong>{{ stock_a }}</strong> and <strong>{{ stock_b }}</strong> are suitable investments this round."
+    </p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Decision Form -->
+<form method="POST" action="/round/{{ rnd }}/submit" id="roundForm">
+
+  <!-- Confidence Slider -->
+  <div class="card">
+    <h3>Step 1 — Rate Your Confidence</h3>
+    <p>Before making your allocation — <strong>how confident are you</strong> that you can identify the better investment opportunity this round?</p>
+
+    <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px;">
+      <span>Not confident at all</span>
+      <span>Extremely confident</span>
+    </div>
+    <input type="range" id="confidence" name="confidence" min="0" max="100" value="50"
+      style="width:100%;height:8px;cursor:pointer;accent-color:var(--blue);"
+      oninput="updateConf(this.value)">
+    <div style="text-align:center;margin-top:10px;">
+      <span id="confDisplay" style="font-size:28px;font-weight:bold;color:var(--blue);">50%</span>
+      <span style="color:var(--muted);font-size:14px;"> confidence</span>
+    </div>
+  </div>
+
+  <!-- Allocation Slider -->
+  <div class="card">
+    <h3>Step 2 — Allocate Your $1,000</h3>
+    <p>Move the slider to set how you want to split <strong>$1,000</strong> between the two stocks.</p>
+
+    <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px;">
+      <span>← All to {{ stock_b }}</span>
+      <span>All to {{ stock_a }} →</span>
+    </div>
+    <input type="range" id="allocation" name="allocation" min="0" max="100" value="50"
+      style="width:100%;height:12px;cursor:pointer;accent-color:var(--green);"
+      oninput="updateAlloc(this.value)">
+
+    <!-- Live dollar display -->
+    <div style="display:flex;gap:12px;margin-top:20px;">
+      <div style="flex:1;background:var(--light);border-radius:10px;padding:16px;text-align:center;border:2px solid var(--blue);">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Stock A — {{ stock_a }}</div>
+        <div id="amtA" style="font-size:32px;font-weight:bold;color:var(--green);">$500</div>
+      </div>
+      <div style="display:flex;align-items:center;color:var(--muted);font-size:20px;font-weight:bold;">+</div>
+      <div style="flex:1;background:#FFF5F5;border-radius:10px;padding:16px;text-align:center;border:2px solid var(--border);">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Stock B — {{ stock_b }}</div>
+        <div id="amtB" style="font-size:32px;font-weight:bold;color:var(--red);">$500</div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:12px;padding:10px;background:var(--gray);border-radius:8px;">
+      <span style="color:var(--muted);font-size:14px;">Total:</span>
+      <span style="font-size:20px;font-weight:bold;color:var(--navy);"> $1,000</span>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-full">Confirm Allocation — See Stock Movement →</button>
+</form>
+
+<script>
+function updateConf(v) {
+  document.getElementById('confDisplay').textContent = v + '%';
+}
+function updateAlloc(v) {
+  var a = Math.round(v * 10);
+  var b = 1000 - a;
+  document.getElementById('amtA').textContent = '$' + a;
+  document.getElementById('amtB').textContent = '$' + b;
+}
+</script>
+{% endblock %}
